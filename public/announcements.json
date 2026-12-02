@@ -33,6 +33,17 @@
       "endDate": "2025-01-10T23:59:59",
       "isActive": true,
       "createdAt": "2025-08-05T22:00:00"
+    },
+    {
+      "id": "notice_004",
+      "title": "新しいゲーム「退勤ベーコン」ができました",
+      "message": "",
+      "type": "update",
+      "priority": "medium",
+      "startDate": "2026-12-02T00:00:00+09:00",
+      "endDate": "2027-01-31T23:59:59+09:00",
+      "isActive": true,
+      "createdAt": "2026-12-02T18:50:00+09:00"
     }
   ]
 }

@@ -59,7 +59,12 @@ export default function Home(): JSX.Element {
           onModalClose={handleTextCheckoutClose}
         />
         <AutoMessage />
-        <RouteSearchModal />
+        <div className={checkoutStyles.quickActions}>
+          <a href="/game/index.html" className={checkoutStyles.playGame}>
+            ゲームをプレイする
+          </a>
+          <RouteSearchModal />
+        </div>
       </div>
     </main>
     </>

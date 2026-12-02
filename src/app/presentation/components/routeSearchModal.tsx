@@ -40,15 +40,13 @@ export default function RouteSearchModal() {
 
   return (
     <>
-      <div className={styles.routeButton}>
-        <button
-          className={styles.openButton}
-          onClick={() => setIsOpen(true)}
-          disabled={isLoading}
-        >
-          {isLoading ? "経路を読み込んでます..." : "経路を表示"}
-        </button>
-      </div>
+      <button
+        className={styles.openButton}
+        onClick={() => setIsOpen(true)}
+        disabled={isLoading}
+      >
+        {isLoading ? "経路を読み込んでます..." : "経路を表示"}
+      </button>
 
       {isOpen && (
         <div className={styles.overlay} onClick={() => setIsOpen(false)}>

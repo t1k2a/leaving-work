@@ -1,0 +1,1139 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff7e9">
+  <title>退勤ベーコン</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #fff7e9;
+      --ink: #341e24;
+      --red: #a82f3d;
+      --yellow: #ffcb67;
+      font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      overscroll-behavior: none;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      background:
+        repeating-linear-gradient(135deg, #a82f3d0a 0 1px, transparent 1px 9px),
+        var(--paper);
+    }
+
+    .game {
+      width: min(100%, 460px, max(186px, calc(94vh - 196px)));
+      width: min(100%, 460px, max(186px, calc(94dvh - 196px)));
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .masthead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2px 8px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    h1, h2, p { margin: 0; }
+
+    h1 {
+      font-family: Georgia, "Hiragino Mincho ProN", "Yu Mincho", serif;
+      font-size: clamp(1.25rem, 5.5vw, 2rem);
+      font-weight: 900;
+      letter-spacing: .04em;
+      white-space: nowrap;
+    }
+
+    a, button { -webkit-tap-highlight-color: transparent; }
+
+    a:focus-visible, button:focus-visible, canvas:focus-visible {
+      outline: 3px solid #246c75;
+      outline-offset: 2px;
+    }
+
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: .35em;
+      min-height: 44px;
+      color: var(--red);
+      font-size: .82rem;
+      font-weight: 750;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .back:hover { text-decoration: underline; }
+
+    .stage {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    #stage-count {
+      flex: none;
+      padding: 3px 8px;
+      border-radius: 4px;
+      color: white;
+      background: var(--red);
+      font-size: .79rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #objective {
+      font-size: clamp(.8rem, 3.6vw, 1rem);
+      font-weight: 750;
+      line-height: 1.35;
+    }
+
+    .scene {
+      position: relative;
+      aspect-ratio: 113 / 120;
+      border-radius: 16px;
+      background: #f3d8ad;
+      box-shadow: 0 3px 0 var(--ink), 0 8px 16px #341e2426;
+    }
+
+    #playfield {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 44px;
+    }
+
+    #status {
+      font-size: clamp(.8rem, 3.8vw, 1rem);
+      font-weight: 850;
+      color: var(--red);
+      line-height: 1.25;
+    }
+
+    .keyboard {
+      margin-top: 2px;
+      color: #634b4a;
+      font-size: .67rem;
+    }
+
+    @media (any-pointer: coarse) {
+      .keyboard { display: none; }
+    }
+
+    button {
+      min-height: 44px;
+      border: 1px solid var(--red);
+      border-radius: 8px;
+      padding: 6px 12px;
+      background: var(--paper);
+      color: var(--red);
+      font: 750 .85rem system-ui, sans-serif;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    button:hover { background: #fae5cc; }
+
+    #result {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      align-content: center;
+      gap: clamp(8px, 3vw, 16px);
+      padding: clamp(10px, 4vw, 20px);
+      border: 2px solid var(--ink);
+      border-radius: inherit;
+      background: var(--paper);
+      text-align: center;
+    }
+
+    #result-title {
+      color: var(--red);
+      font-family: Georgia, "Hiragino Mincho ProN", "Yu Mincho", serif;
+      font-size: clamp(1rem, 5.3vw, 1.8rem);
+      font-weight: 900;
+    }
+
+    #result-title:focus { outline: none; }
+
+    #result-art {
+      display: block;
+      width: 100%;
+      aspect-ratio: 30 / 13;
+      border: 1px solid #d7b38e;
+      border-radius: 10px;
+      background: #f3d8ad;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    #next, #next[hidden] + #again {
+      color: var(--ink);
+      border-color: var(--ink);
+      background: var(--yellow);
+    }
+
+    #next:hover, #next[hidden] + #again:hover { background: #f7b841; }
+
+    button:disabled {
+      opacity: .5;
+      cursor: default;
+    }
+
+    @media (max-height: 420px) and (orientation: landscape) {
+      .game {
+        width: min(100%, 540px);
+        grid-template-columns: 1fr auto;
+        align-items: center;
+      }
+      .masthead, .stage, .controls { grid-column: 1; }
+      .scene {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+        width: calc(94dvh - 20px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header class="masthead">
+      <h1>退勤ベーコン</h1>
+      <a class="back" href="/"><span aria-hidden="true">‹</span>退勤画面へ</a>
+    </header>
+
+    <div class="stage">
+      <span id="stage-count" aria-label="第1面、全2面">1 / 2</span>
+      <h2 id="objective">チーズバーガーにベーコンを乗せよう</h2>
+    </div>
+
+    <div class="scene">
+      <canvas id="playfield" width="452" height="480" role="button" tabindex="0"
+        aria-label="ベーコンを落とす" aria-describedby="objective status keyboard-help">
+        このゲームには Canvas に対応したブラウザが必要です。
+      </canvas>
+      <section id="result" aria-labelledby="result-title" hidden>
+        <h2 id="result-title" tabindex="-1"></h2>
+        <canvas id="result-art" width="360" height="156" role="img"></canvas>
+        <div class="result-actions">
+          <button id="next" type="button">次へ</button>
+          <button id="again" type="button">もう一度</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="controls" id="controls">
+      <div>
+        <p id="status" role="status">タップで落とす</p>
+        <p class="keyboard" id="keyboard-help">キーボードはプレイ領域でスペース</p>
+      </div>
+      <button id="retry" type="button" disabled>やり直す</button>
+    </div>
+  </main>
+
+  <script id="game-physics">
+    const GAME_WIDTH = 452;
+    const GAME_HEIGHT = 480;
+    const PHYSICS_STEP = 1 / 120;
+    const BACON_RADIUS = 5;
+    const BACON_LINK = 10.5;
+    const BACON_POINT_COUNT = 10;
+    const BACON_DROP_X = 67;
+    const PAN = { x: 25, y: 347, length: 155, surfaceStart: 40 };
+    const PAN_RISE = 0.105;
+    const PAN_CYCLE = 0.34;
+    const PAN_LIFT = 0.37;
+    const PAN_SLIDE_START_SPEED = 8;
+    const PAN_SLIDE_RAMP = 1.2;
+    const PAN_SLIDE_ACCELERATION = 500;
+    const GRAVITY = 820;
+    const STABLE_SPEED = GAME_WIDTH * 0.05;
+    const STABLE_STEPS = Math.ceil(0.5 / PHYSICS_STEP);
+    const OFFSCREEN_MARGIN = 60;
+    const DISH_SCALE = 2 / 3;
+
+    function solid(left, right, top, bottom) {
+      return { left, right, top, bottom };
+    }
+
+    function createStage({ dish, obstacle = null, ...stage }) {
+      const { left, top } = dish[0];
+      const dishSolids = dish.map((layer) => solid(
+        left + (layer.left - left) * DISH_SCALE,
+        left + (layer.right - left) * DISH_SCALE,
+        top + (layer.top - top) * DISH_SCALE,
+        top + (layer.bottom - top) * DISH_SCALE,
+      ));
+      return {
+        ...stage,
+        dish,
+        obstacle,
+        goal: dishSolids[0],
+        solids: obstacle ? [...dishSolids, obstacle] : dishSolids,
+      };
+    }
+
+    const STAGES = [
+      createStage({
+        name: 'チーズバーガー',
+        instruction: 'チーズバーガーにベーコンを乗せよう',
+        obstacle: solid(334, 412, 142, 174),
+        launchSpeedBonus: 80,
+        dish: [solid(306, 414, 331, 342), solid(301, 418, 342, 357), solid(301, 418, 357, 378)],
+      }),
+      createStage({
+        name: 'パンケーキ',
+        instruction: 'パンケーキにベーコンを乗せよう',
+        launchSpeedBonus: 100,
+        motion: { amplitude: 22, period: 4.5 },
+        dish: [
+          solid(312, 416, 289, 302),
+          solid(306, 422, 302, 316),
+          solid(301, 428, 316, 331),
+          solid(296, 433, 331, 345),
+          solid(281, 443, 345, 352),
+        ],
+      }),
+    ];
+
+    function panCoordinates(x, y, angle) {
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      return {
+        along: (x - PAN.x) * cos + (y - PAN.y) * sin,
+        down: (y - PAN.y) * cos - (x - PAN.x) * sin,
+      };
+    }
+
+    function withinPan(along) {
+      return along >= PAN.surfaceStart - BACON_RADIUS && along <= PAN.length + BACON_RADIUS;
+    }
+
+    function constrainLink(first, second, length, stiffness) {
+      const dx = second.x - first.x;
+      const dy = second.y - first.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 0.001) return;
+
+      const correction = (distance - length) / distance * stiffness / 2;
+      first.x += dx * correction;
+      first.y += dy * correction;
+      second.x -= dx * correction;
+      second.y -= dy * correction;
+    }
+
+    function hitSolid(point, previous, body, solidDelta) {
+      const left = body.left - BACON_RADIUS;
+      const right = body.right + BACON_RADIUS;
+      const top = body.top - BACON_RADIUS;
+      const bottom = body.bottom + BACON_RADIUS;
+      if (point.x <= left || point.x >= right || point.y <= top || point.y >= bottom) return null;
+
+      // Prefer the face the point entered through. With overlapping expanded rows,
+      // an already embedded point is projected through the nearest face.
+      const faces = [
+        { axis: 'x', edge: left, direction: -1 },
+        { axis: 'x', edge: right, direction: 1 },
+        { axis: 'y', edge: top, direction: -1 },
+        { axis: 'y', edge: bottom, direction: 1 },
+      ];
+      const outside = faces.filter(({ axis, edge, direction }) => {
+        const previousPosition = previous[axis] + (axis === 'x' ? solidDelta : 0);
+        return (previousPosition - edge) * direction >= 0;
+      });
+      const candidates = outside.length ? outside : faces;
+      const face = candidates.reduce((nearest, candidate) =>
+        Math.abs(point[candidate.axis] - candidate.edge) < Math.abs(point[nearest.axis] - nearest.edge)
+          ? candidate
+          : nearest);
+      point[face.axis] = face.edge;
+      return face;
+    }
+
+    function hasTopSupport(point, body) {
+      return point.x >= body.left && point.x <= body.right &&
+        Math.abs(point.y - (body.top - BACON_RADIUS)) < 0.2;
+    }
+
+    class BaconGame {
+      constructor(stageIndex = 0) {
+        this.reset(stageIndex);
+      }
+
+      reset(stageIndex = this.stageIndex) {
+        this.stageIndex = stageIndex;
+        this.stage = STAGES[stageIndex];
+        this.state = 'ready';
+        this.panAngle = 0;
+        this.panTime = null;
+        this.panSlideTime = 0;
+        this.dishTime = 0;
+        this.dishOffset = 0;
+        this.stableSteps = 0;
+        this.points = Array.from({ length: BACON_POINT_COUNT }, (_, index) => ({
+          x: BACON_DROP_X + index * 10.1,
+          y: 129 + index * 2.6,
+          vx: 0,
+          vy: 0,
+          launched: false,
+        }));
+      }
+
+      get stableTime() {
+        return this.stableSteps * PHYSICS_STEP;
+      }
+
+      press() {
+        if (this.state === 'ready') {
+          this.state = 'playing';
+          return true;
+        }
+        if (this.state !== 'playing' || this.panTime !== null) return false;
+
+        this.panTime = 0;
+        for (const point of this.points) point.launched = false;
+        return true;
+      }
+
+      advancePan() {
+        if (this.panTime === null) return false;
+
+        this.panTime += PHYSICS_STEP;
+        if (this.panTime >= PAN_CYCLE) {
+          this.panTime = null;
+          this.panAngle = 0;
+          return false;
+        }
+
+        if (this.panTime <= PAN_RISE) {
+          this.panAngle = -PAN_LIFT * Math.sin(this.panTime / PAN_RISE * Math.PI / 2);
+          return true;
+        }
+
+        const descent = (this.panTime - PAN_RISE) / (PAN_CYCLE - PAN_RISE);
+        this.panAngle = -PAN_LIFT * (1 + Math.cos(descent * Math.PI)) / 2;
+        return false;
+      }
+
+      advanceDish() {
+        const stage = STAGES[this.stageIndex];
+        const { motion } = stage;
+        if (!motion) return 0;
+
+        this.dishTime += PHYSICS_STEP;
+        const offset = motion.amplitude * Math.sin(this.dishTime * 2 * Math.PI / motion.period);
+        const delta = offset - this.dishOffset;
+        this.dishOffset = offset;
+        const solids = stage.solids.map(({ left, right, top, bottom }) =>
+          solid(left + offset, right + offset, top, bottom));
+        this.stage = { ...stage, goal: solids[0], solids };
+        return delta;
+      }
+
+      step() {
+        if (this.state !== 'playing') return;
+
+        const previousAngle = this.panAngle;
+        const rising = this.advancePan();
+        const dishDelta = this.advanceDish();
+        const dishSpeed = dishDelta / PHYSICS_STEP;
+        const previous = this.points.map(({ x, y, vx, vy }) => ({ x, y, vx, vy }));
+        const contacts = this.points.map(() => ({ solidX: null, solidY: null, pan: false, launch: null }));
+
+        for (const point of this.points) {
+          point.vx *= 0.999;
+          point.vy = point.vy * 0.999 + GRAVITY * PHYSICS_STEP;
+          point.x += point.vx * PHYSICS_STEP;
+          point.y += point.vy * PHYSICS_STEP;
+        }
+
+        for (let iteration = 0; iteration < 7; iteration += 1) {
+          for (let index = 1; index < this.points.length; index += 1) {
+            constrainLink(this.points[index - 1], this.points[index], BACON_LINK, 1);
+          }
+          // The longer, softer constraints give the strip resistance to sharp folds.
+          for (let index = 2; index < this.points.length; index += 1) {
+            constrainLink(this.points[index - 2], this.points[index], BACON_LINK * 2, 0.28);
+          }
+
+          for (let index = 0; index < this.points.length; index += 1) {
+            const point = this.points[index];
+            const contact = contacts[index];
+            for (const body of this.stage.solids) {
+              const face = hitSolid(point, previous[index], body, dishDelta);
+              if (face?.axis === 'x') contact.solidX = face;
+              if (face?.axis === 'y') contact.solidY = face;
+            }
+            this.collideWithPan(point, previous[index], previousAngle, rising, contact);
+          }
+        }
+
+        const onPanOnly = this.panTime === null &&
+          contacts.some(({ pan }) => pan) &&
+          contacts.every(({ solidX, solidY }) => !solidX && !solidY);
+        const sliding = onPanOnly && (this.panSlideTime > 0 ||
+          previous.every(({ vx, vy }) => Math.hypot(vx, vy) <= PAN_SLIDE_START_SPEED));
+        this.panSlideTime = sliding ? Math.min(this.panSlideTime + PHYSICS_STEP, PAN_SLIDE_RAMP) : 0;
+        // Ease in after the landing bounce so the bacon can be flipped before it slides off.
+        const slideAcceleration = PAN_SLIDE_ACCELERATION * (this.panSlideTime / PAN_SLIDE_RAMP) ** 2;
+        for (let index = 0; index < this.points.length; index += 1) {
+          this.resolveVelocity(this.points[index], previous[index], contacts[index], slideAcceleration, dishSpeed);
+        }
+
+        if (this.points.every(({ y }) => y - BACON_RADIUS > GAME_HEIGHT + OFFSCREEN_MARGIN) ||
+            this.points.every(({ x }) => x + BACON_RADIUS < -OFFSCREEN_MARGIN) ||
+            this.points.every(({ x }) => x - BACON_RADIUS > GAME_WIDTH + OFFSCREEN_MARGIN)) {
+          this.state = 'missed';
+          return;
+        }
+
+        this.checkStability(dishSpeed);
+      }
+
+      collideWithPan(point, previous, previousAngle, rising, contact) {
+        const local = panCoordinates(point.x, point.y, this.panAngle);
+        if (!withinPan(local.along) || local.down < -BACON_RADIUS) return;
+
+        const old = panCoordinates(previous.x, previous.y, previousAngle);
+        if (old.down > -BACON_RADIUS + 0.25) return;
+
+        const correction = local.down + BACON_RADIUS;
+        point.x += correction * Math.sin(this.panAngle);
+        point.y -= correction * Math.cos(this.panAngle);
+        contact.pan = true;
+
+        if (rising && !point.launched && !contact.launch) {
+          const radius = Math.min(PAN.length, Math.max(PAN.surfaceStart, local.along));
+          const leverage = (radius - PAN.surfaceStart) / (PAN.length - PAN.surfaceStart);
+          contact.launch = {
+            vx: 184 + 52 * leverage + this.stage.launchSpeedBonus,
+            vy: -335 - 75 * leverage + 235 * this.panTime,
+          };
+        }
+      }
+
+      resolveVelocity(point, previous, contact, slideAcceleration, dishSpeed) {
+        point.vx = (point.x - previous.x) / PHYSICS_STEP;
+        point.vy = (point.y - previous.y) / PHYSICS_STEP;
+
+        if (contact.solidX) {
+          const incoming = (previous.vx - dishSpeed) * contact.solidX.direction;
+          point.vx = dishSpeed + contact.solidX.direction * Math.max(0, -incoming * 0.24);
+          point.vy *= 0.82;
+        }
+        if (contact.solidY) {
+          const incoming = previous.vy * contact.solidY.direction;
+          point.vy = incoming < -45 ? -incoming * contact.solidY.direction * 0.22 : 0;
+          point.vx = dishSpeed + (point.vx - dishSpeed) * 0.81;
+        }
+        if (contact.pan && !contact.launch) {
+          point.vx *= 0.82;
+          if (Math.abs(this.panAngle) < 0.001) {
+            point.vy = previous.vy > 95 ? -previous.vy * 0.18 : 0;
+            point.vx -= slideAcceleration * PHYSICS_STEP;
+          }
+        }
+
+        if (contact.launch) {
+          point.vx = Math.max(point.vx, contact.launch.vx);
+          point.vy = Math.min(point.vy, contact.launch.vy);
+          point.launched = true;
+        }
+      }
+
+      checkStability(dishSpeed) {
+        const goal = this.stage.goal;
+        const centerX = this.points.reduce((sum, point) => sum + point.x, 0) / this.points.length;
+        const hasPanContact = this.points.some(({ x, y }) => {
+          const local = panCoordinates(x, y, this.panAngle);
+          return withinPan(local.along) && Math.abs(local.down + BACON_RADIUS) < 0.2;
+        });
+        const stable = centerX >= goal.left && centerX <= goal.right &&
+          this.points.some((point) => hasTopSupport(point, goal)) && !hasPanContact &&
+          this.points.every(({ vx, vy }) => Math.hypot(vx - dishSpeed, vy) <= STABLE_SPEED);
+
+        this.stableSteps = stable ? this.stableSteps + 1 : 0;
+        if (this.stableSteps >= STABLE_STEPS) this.state = 'cleared';
+      }
+    }
+  </script>
+  <script id="game-drawing">
+    const INK = "#341e24";
+    const COUNTER_RED = "#a82f3d";
+    const BUN = "#ec9d4b";
+    const HAND = "#f4af7b";
+    const GLOVE_SHADOW = "#d67c59";
+
+    function paintPath(ctx, commands, fill, stroke = null, lineWidth = 2.5) {
+        const path = new Path2D(commands);
+        if (fill) {
+            ctx.fillStyle = fill;
+            ctx.fill(path);
+        }
+        if (stroke) {
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = lineWidth;
+            ctx.stroke(path);
+        }
+    }
+
+    function paintEllipse(ctx, x, y, rx, ry, color, rotation = 0) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    function drawKitchen(ctx) {
+        ctx.fillStyle = "#fff1da";
+        ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+        ctx.fillStyle = "#f7e2c7";
+        ctx.fillRect(0, 0, GAME_WIDTH, 61);
+        paintPath(ctx, `M0 61 H${GAME_WIDTH} M0 67 H${GAME_WIDTH}`, null, "#ebd0ae", 1.4);
+
+        ctx.save();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "#eed8ba";
+        ctx.beginPath();
+        for (let y = 115; y < 398; y += 47) {
+            ctx.moveTo(0, y);
+            ctx.lineTo(GAME_WIDTH, y);
+            const shift = y % 2 ? 23 : 62;
+            for (let x = shift; x < GAME_WIDTH; x += 78) {
+                ctx.moveTo(x, y - 47);
+                ctx.lineTo(x, y);
+            }
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        const center = GAME_WIDTH / 2;
+        const light = ctx.createRadialGradient(center, 234, 28, center, 234, 190);
+        light.addColorStop(0, "rgba(255, 248, 232, .88)");
+        light.addColorStop(1, "rgba(255, 248, 232, 0)");
+        ctx.fillStyle = light;
+        ctx.fillRect(0, 0, GAME_WIDTH, 396);
+
+        ctx.fillStyle = "#efd1a6";
+        ctx.fillRect(0, 397, GAME_WIDTH, GAME_HEIGHT - 397);
+        paintPath(ctx, `M0 397 H${GAME_WIDTH} M0 405 H${GAME_WIDTH}`, null, "#ddb98c", 1.5);
+        ctx.fillStyle = "#f4dcb7";
+        ctx.fillRect(0, 434, GAME_WIDTH, GAME_HEIGHT - 434);
+        for (let x = 0; x < GAME_WIDTH; x += 48) {
+            ctx.fillStyle = "#e8bd94";
+            ctx.fillRect(x, 434, 24, 23);
+            ctx.fillRect(x + 24, 457, 24, 23);
+        }
+        paintPath(ctx, `M0 434 H${GAME_WIDTH}`, null, "#dfb68c", 1.5);
+    }
+
+    function drawDropHand(ctx, points, ready) {
+        const first = points[0];
+        const yOffset = ready ? 0 : -14;
+        ctx.save();
+        ctx.translate(BACON_DROP_X, 129 + yOffset);
+
+        paintPath(ctx, "M-80 -85 L-34 -73 Q-14 -68 -9 -53 L-17 -30 L-79 -46 Z",
+            COUNTER_RED, INK);
+        paintPath(ctx, "M-42 -75 L-25 -69 L-35 -44 L-51 -50 Z", "#fff3dd", INK, 2);
+        paintPath(ctx,
+            "M-34 -66 Q-20 -64 -10 -56 L10 -46 Q19 -39 17 -27 L16 -12 Q15 -7 11 -7 " +
+            "Q7 -7 7 -13 L6 -24 L2 -24 Q1 -17 4 -9 Q6 -2 2 2 Q-2 6 -7 1 " +
+            "Q-12 -4 -13 -14 L-16 -24 Q-24 -25 -31 -34 L-42 -42 Z",
+            HAND, INK);
+        paintPath(ctx, "M-23 -51 Q-14 -48 -10 -40 Q-5 -32 4 -31 M-13 -14 Q-8 -19 -5 -18",
+            null, GLOVE_SHADOW, 2);
+        paintPath(ctx, "M-34 -60 L-28 -57 M-37 -51 L-31 -48", null, "#ffd8a3", 1.5);
+
+        if (ready && first) {
+            paintPath(ctx, "M-4 -9 Q2 -7 5 -2 Q7 3 2 6 Q-1 7 -4 4 Z", HAND, INK, 1.8);
+        }
+        ctx.restore();
+    }
+
+    function drawPan(ctx, angle) {
+        const { x, y, length, surfaceStart } = PAN;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        const base = surfaceStart - 1;
+        const left = base - 5;
+        const tip = length;
+
+        paintPath(ctx, `M${base + 9} 6 L7 12 Q-1 12 -3 7 Q-4 3 2 2 L${base + 8} -1 Z`,
+            "#3c2e33", INK);
+        paintPath(ctx, "M6 6 L25 4", null, "#a37b70", 2);
+        paintEllipse(ctx, 2, 7, 2.5, 1.3, "#19171a");
+
+        paintPath(ctx,
+            `M${left} 0 Q${left + 1} -5 ${base + 4} -5 H${tip - 9} Q${tip} -5 ${tip + 1} 0 ` +
+            `L${tip - 3} 10 Q${tip - 6} 18 ${tip - 19} 19 H${base + 15} ` +
+            `Q${base + 4} 18 ${left + 3} 10 Z`,
+            "#3b5653", INK);
+        paintPath(ctx,
+            `M${left} 0 Q${left + 1} -5 ${base + 4} -5 H${tip - 9} Q${tip} -5 ${tip + 1} 0 ` +
+            `Q${tip - 4} 5 ${tip - 14} 5 H${base + 11} Q${base + 1} 5 ${left} 0 Z`,
+            "#263334", INK, 1.8);
+        paintPath(ctx, `M${base + 11} 0 H${tip - 12}`, null, "#819b87", 1.6);
+        paintPath(ctx,
+            `M${base + 4} 9 Q${base + 10} 14 ${base + 21} 14 H${tip - 41}`,
+            null, "#6c8d77", 2);
+        paintEllipse(ctx, base + 17, 9.4, 2, 1.65, "#bdad8d");
+        ctx.restore();
+    }
+
+    function drawHeldBun(ctx, obstacle) {
+        if (!obstacle) return;
+
+        const width = obstacle.right - obstacle.left;
+        const height = obstacle.bottom - obstacle.top;
+        ctx.save();
+        ctx.translate(obstacle.left, obstacle.top);
+        ctx.scale(width / 78, height / 32);
+
+        paintPath(ctx, "M62 3 Q70 -15 85 -21 L118 -22 L121 6 L91 13 L74 17 Z",
+            "#45685e", INK);
+        paintPath(ctx, "M90 -20 L100 -21 L104 9 L94 12 Z", "#fff3dd", INK, 2);
+        paintPath(ctx, "M75 4 Q69 -3 61 -6 Q53 -12 47 -8 Q42 -4 49 1 L61 12 " +
+            "Q63 22 75 21 Q82 20 91 12 L95 10 L90 -17 Q78 -18 67 -12 Z",
+            HAND, INK);
+
+        paintPath(ctx,
+            "M1 24 Q2 13 15 5 Q23 0 41 0 Q64 0 73 16 Q78 21 77 26 L73 31 " +
+            "Q44 33 9 31 Q1 31 1 24 Z",
+            BUN, INK);
+        paintPath(ctx, "M5 24 Q24 28 46 27 Q64 27 74 24 Q74 30 70 30 Q39 33 9 30 " +
+            "Q4 29 5 24 Z", "#ffe0a0");
+        paintPath(ctx, "M10 18 Q16 8 29 7", null, "#ffd27f", 2);
+        const seeds = [[24, 17, -.4], [32, 10, .3], [45, 9, -.4], [54, 14, .4],
+            [65, 18, -.25], [39, 17, .3]];
+        for (const [x, y, rotation] of seeds) {
+            paintEllipse(ctx, x, y, 2.6, 1, "#fff0c3", rotation);
+        }
+
+        paintPath(ctx, "M69 -4 Q77 -9 82 -5 Q86 -2 82 2 L73 10 Q69 14 64 11 " +
+            "Q60 8 64 4 L71 -1", HAND, INK, 2);
+        paintPath(ctx, "M77 -3 L73 0", null, "#ffd8a3", 1.6);
+        ctx.restore();
+    }
+
+    function drawBurger(ctx, goal, plated) {
+        ctx.save();
+        ctx.translate(goal.left, goal.top);
+        ctx.scale((goal.right - goal.left) / 108, 1);
+        paintEllipse(ctx, 54, plated ? 59 : 49, 67, 6, "rgba(100, 52, 30, .14)");
+
+        if (plated) {
+            paintPath(ctx, "M-12 46 Q-13 39 5 38 H102 Q121 40 120 46 L113 53 " +
+                "Q103 59 54 59 Q6 59 -6 54 Z", "#56827a", INK);
+            paintPath(ctx, "M-11 45 Q-3 52 54 52 Q105 52 119 44", null, "#a3c0a0", 2);
+        }
+
+        paintPath(ctx, "M-4 25 Q-6 34 2 41 Q10 47 52 47 Q93 47 102 42 Q113 36 111 25 Z",
+            "#e29a51", INK);
+        paintPath(ctx, "M6 35 Q24 42 59 40 Q82 40 93 36", null, "#f6bd72", 3);
+        paintPath(ctx, "M10 34 Q19 38 34 38", null, "#ffe0a0", 2);
+
+        paintPath(ctx, "M-1 21 Q-7 24 -1 28 Q3 32 13 29 Q18 28 21 31 Q29 36 40 30 " +
+            "Q49 26 54 31 Q63 35 70 31 Q77 27 82 30 Q94 33 100 28 Q108 30 111 26 " +
+            "Q117 21 107 21 Z", "#608448", INK, 2);
+        paintPath(ctx, "M2 26 Q8 29 15 26 Q20 24 23 28 Q28 31 34 28 M69 29 " +
+            "Q78 24 82 27 Q93 30 98 26", null, "#a4b964", 1.7);
+
+        paintPath(ctx, "M3 10 Q-5 12 -4 19 Q-3 26 10 26 H97 Q112 26 112 19 " +
+            "Q113 12 104 10 Z", "#70423a", INK);
+        paintPath(ctx, "M7 20 L14 19 M23 22 L29 20 M45 22 L50 21 M74 23 L80 21 " +
+            "M98 21 L103 18", null, "#ad6752", 2);
+
+        const edge = goal.bottom - goal.top;
+        paintPath(ctx, `M1 0 H107 L109 ${edge - 1} Q102 ${edge + 2} 92 ${edge} ` +
+            `L83 ${edge + 6} Q81 ${edge + 8} 78 ${edge + 4} L73 ${edge} ` +
+            `H46 L36 ${edge + 9} Q32 ${edge + 12} 29 ${edge + 7} L24 ${edge} ` +
+            `L0 ${edge} Z`, "#ffcc69", INK);
+        paintPath(ctx, "M7 3 H101", null, "#fff2a5", 1.6);
+        paintEllipse(ctx, 63, 7, 2.5, 1.1, "#eaa54e", -.15);
+        ctx.restore();
+    }
+
+    function drawPancakeLayer(ctx, left, top, right, bottom, highlighted) {
+        const width = right - left;
+        const height = bottom - top;
+        ctx.save();
+        ctx.translate(left, top);
+        ctx.scale(width / 104, height / 13);
+
+        paintPath(ctx, "M1 6 Q1 0 11 0 H93 Q103 0 103 6 L103 8 Q101 13 93 13 " +
+            "H11 Q1 13 1 8 Z", "#d98d43", INK, 2.4);
+        paintPath(ctx, "M3 5 Q4 1 12 1 H92 Q100 1 101 5 Q96 9 51 8 Q12 9 3 5 Z",
+            highlighted ? "#ffc984" : "#ebb16c");
+        paintPath(ctx, "M7 9 Q13 11 25 11 M78 11 Q92 11 98 8", null, "#b16c3c", 1.3);
+        paintEllipse(ctx, 22, 4, 2.3, .7, "#b87040");
+        paintEllipse(ctx, 36, 5, 2, .7, "#ba7041");
+        paintEllipse(ctx, 83, 4, 2.25, .7, "#b87040");
+        ctx.restore();
+    }
+
+    function drawPancakes(ctx, dish) {
+        const [goal] = dish;
+        const center = (goal.left + goal.right) / 2;
+        const plate = dish.reduce((lowest, solid) =>
+            solid.top > lowest.top ? solid : lowest, goal);
+        const plateY = plate.top;
+        const bottom = plate.bottom;
+        const left = plate.left;
+        const right = plate.right;
+
+        paintEllipse(ctx, center, bottom + 4, (right - left) / 2 + 6, 7, "rgba(100, 52, 30, .14)");
+        paintPath(ctx, `M${left} ${plateY + 4} Q${left} ${plateY} ${left + 12} ${plateY} ` +
+            `H${right - 12} Q${right} ${plateY} ${right} ${plateY + 4} ` +
+            `Q${right - 5} ${bottom} ${center} ${bottom} ` +
+            `Q${left + 5} ${bottom} ${left} ${plateY + 4} Z`, "#56827a", INK);
+        paintPath(ctx, `M${left + 4} ${plateY + 3} Q${left + 18} ${plateY + 8} ${center} ${plateY + 7} ` +
+            `Q${right - 18} ${plateY + 8} ${right - 4} ${plateY + 3}`, null, "#a6c0a3", 1.6);
+
+        const layers = dish.filter(solid => solid !== plate).sort((a, b) => b.top - a.top);
+        for (const solid of layers) {
+            drawPancakeLayer(ctx, solid.left, solid.top, solid.right, solid.bottom, solid === goal);
+        }
+
+        ctx.save();
+        ctx.translate(center + 12, goal.top);
+        paintPath(ctx, "M-13 2 Q-6 0 0 2 Q8 1 13 4 Q15 9 10 14 Q8 16 9 21 " +
+            "Q9 25 6 25 Q3 25 3 21 L3 15 Q3 11 0 11 Q-4 11 -4 16 Q-5 21 -8 20 " +
+            "Q-11 20 -10 15 Q-10 11 -13 9 Q-17 6 -13 2 Z", "#ab582a", "#864422", 1.4);
+        paintPath(ctx, "M-11 5 Q-5 3 2 4", null, "#df9857", 1.6);
+
+        ctx.restore();
+    }
+
+    function drawDish(ctx, game, plated = false) {
+        const { dish, goal } = game.stage;
+        ctx.save();
+        ctx.translate(goal.left, goal.top);
+        ctx.scale(DISH_SCALE, DISH_SCALE);
+        ctx.translate(-dish[0].left, -dish[0].top);
+        if (game.stageIndex === 0) drawBurger(ctx, dish[0], plated);
+        else drawPancakes(ctx, dish);
+        ctx.restore();
+    }
+
+    function traceBacon(ctx, points) {
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length - 1; i += 1) {
+            const point = points[i];
+            const next = points[i + 1];
+            ctx.quadraticCurveTo(point.x, point.y, (point.x + next.x) / 2, (point.y + next.y) / 2);
+        }
+        const last = points[points.length - 1];
+        ctx.lineTo(last.x, last.y);
+    }
+
+    function drawBacon(ctx, points) {
+        if (points.length < 2) return;
+        const side = points.map((point, index) => {
+            const before = points[Math.max(0, index - 1)];
+            const after = points[Math.min(points.length - 1, index + 1)];
+            const dx = after.x - before.x;
+            const dy = after.y - before.y;
+            const distance = Math.hypot(dx, dy) || 1;
+            return { x: -dy / distance, y: dx / distance };
+        });
+        const across = (point, index, distance) => ({
+        x: point.x + side[index].x * distance,
+        y: point.y + side[index].y * distance
+        });
+
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        traceBacon(ctx, points);
+        ctx.strokeStyle = "#692d34";
+        ctx.lineWidth = BACON_RADIUS * 2 + 2.4;
+        ctx.stroke();
+        ctx.strokeStyle = "#d56a53";
+        ctx.lineWidth = BACON_RADIUS * 2;
+        ctx.stroke();
+
+        traceBacon(ctx, points.map((point, i) => across(point, i, -2.2 + Math.sin(i * 1.4) * .8)));
+        ctx.lineWidth = 2.1;
+        ctx.strokeStyle = "#ffd69e";
+        ctx.stroke();
+        traceBacon(ctx, points.map((point, i) => across(point, i, 2.3 + Math.sin(i * 1.8) * .7)));
+        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = "#a94843";
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawGame(ctx, game) {
+        ctx.save();
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        drawKitchen(ctx);
+        drawDropHand(ctx, game.points, game.state === "ready");
+        if (game.stageIndex === 0) drawHeldBun(ctx, game.stage.obstacle);
+        drawDish(ctx, game);
+        drawPan(ctx, game.panAngle);
+        drawBacon(ctx, game.points);
+        if (game.state === "ready") {
+            const first = game.points[0];
+            paintPath(ctx, `M${first.x - 6} ${first.y - 6} q8 0 10 5 q1 3 -3 5`, HAND, INK, 1.8);
+        }
+        ctx.restore();
+    }
+
+    function drawResult(ctx, game) {
+        const width = 360;
+        const height = 156;
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.fillStyle = "#fff0d6";
+        ctx.fillRect(0, 0, width, height);
+        paintEllipse(ctx, 180, 78, 79, 61, "#ffdf9e");
+        paintPath(ctx, "M89 58 L98 64 M103 33 L109 42 M265 33 L260 42 M274 58 L265 64 " +
+            "M91 90 H102 M270 90 H259", null, "#d8944d", 2.4);
+        paintPath(ctx, "M53 84 H63 M58 79 V89 M291 72 H301 M296 67 V77 M247 111 H255 M251 107 V115",
+            null, "#bf5b4c", 2.2);
+
+        const { goal } = game.stage;
+        const left = Math.min(goal.left - 17, ...game.points.map(point => point.x - BACON_RADIUS));
+        const right = Math.max(goal.right + 17, ...game.points.map(point => point.x + BACON_RADIUS));
+        const top = Math.min(goal.top - 2, ...game.points.map(point => point.y - BACON_RADIUS));
+        const bottom = game.stageIndex === 0
+            ? goal.top + 71 * DISH_SCALE
+            : Math.max(...game.stage.solids.map(solid => solid.bottom)) + 12;
+        const zoom = Math.min(1.38, (width - 48) / (right - left), (height - 28) / (bottom - top));
+        ctx.translate(width / 2, height / 2);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-(left + right) / 2, -(top + bottom) / 2);
+        drawDish(ctx, game, true);
+        drawBacon(ctx, game.points);
+        ctx.restore();
+    }
+  </script>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const missedDuration = 0.7;
+      const game = new BaconGame();
+      const field = document.getElementById('playfield');
+      const result = document.getElementById('result');
+      const resultArt = document.getElementById('result-art');
+      const resultTitle = document.getElementById('result-title');
+      const next = document.getElementById('next');
+      const again = document.getElementById('again');
+      const retry = document.getElementById('retry');
+      const controls = document.getElementById('controls');
+      const status = document.getElementById('status');
+      const stageCount = document.getElementById('stage-count');
+      const objective = document.getElementById('objective');
+
+      const fieldContext = field.getContext('2d');
+      const resultContext = resultArt.getContext('2d');
+      if (!fieldContext || !resultContext) {
+        status.textContent = 'このゲームには Canvas に対応したブラウザが必要です。';
+        field.tabIndex = -1;
+        return;
+      }
+
+      let frameId = null;
+      let lastFrame = null;
+      let accumulator = 0;
+      let missedTime = 0;
+
+      function paint(canvas, context, width, height, draw) {
+        const size = canvas.getBoundingClientRect();
+        const density = window.devicePixelRatio || 1;
+        const pixelWidth = Math.max(1, Math.round(size.width * density));
+        const pixelHeight = Math.max(1, Math.round(size.height * density));
+        if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+          canvas.width = pixelWidth;
+          canvas.height = pixelHeight;
+        }
+        context.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+        draw(context, game);
+      }
+
+      function render() {
+        if (game.state === 'cleared') {
+          paint(resultArt, resultContext, 360, 156, drawResult);
+        } else {
+          paint(field, fieldContext, GAME_WIDTH, GAME_HEIGHT, drawGame);
+        }
+      }
+
+      function updateInterface() {
+        const stage = game.stageIndex;
+        const cleared = game.state === 'cleared';
+        stageCount.textContent = `${stage + 1} / ${STAGES.length}`;
+        stageCount.setAttribute('aria-label', `第${stage + 1}面、全${STAGES.length}面`);
+        objective.textContent = game.stage.instruction;
+        retry.disabled = game.state === 'ready';
+        controls.hidden = cleared;
+        field.hidden = cleared;
+        result.hidden = !cleared;
+        if (cleared) {
+          resultTitle.textContent = stage === 0 ? 'チーズバーガー完成！' : '全2面クリア';
+          resultArt.setAttribute('aria-label', `ベーコンが乗った${game.stage.name}`);
+          next.hidden = stage !== 0;
+          again.textContent = stage === 0 ? 'もう一度' : '最初から遊ぶ';
+          resultTitle.focus({ preventScroll: true });
+          return;
+        }
+
+        const instruction = {
+          ready: 'タップで落とす',
+          playing: 'タップでフライパンを返す',
+          missed: 'ベーコンが落ちました',
+        };
+        status.textContent = instruction[game.state];
+        field.setAttribute('aria-label', game.state === 'ready'
+          ? 'ベーコンを落とす' : 'フライパンを返す');
+        field.setAttribute('aria-disabled', String(game.state === 'missed'));
+      }
+
+      function reset(stage, focusField) {
+        game.reset(stage);
+        missedTime = 0;
+        accumulator = 0;
+        lastFrame = null;
+        updateInterface();
+        render();
+        if (focusField) field.focus({ preventScroll: true });
+      }
+
+      function tick(timestamp) {
+        frameId = null;
+        if (document.hidden) return;
+
+        if (lastFrame !== null) {
+          accumulator += Math.min((timestamp - lastFrame) / 1000, 0.1);
+        }
+        lastFrame = timestamp;
+
+        const previous = game.state;
+        while (accumulator >= PHYSICS_STEP) {
+          accumulator -= PHYSICS_STEP;
+          if (game.state === 'missed') {
+            missedTime += PHYSICS_STEP;
+            if (missedTime >= missedDuration) {
+              reset(game.stageIndex, false);
+              return;
+            }
+          } else {
+            game.step();
+          }
+        }
+
+        if (previous !== game.state) updateInterface();
+        if (game.state === 'playing' || previous !== game.state) render();
+        scheduleFrame();
+      }
+
+      function scheduleFrame() {
+        const active = game.state === 'playing' || game.state === 'missed';
+        if (active && frameId === null && !document.hidden) {
+          frameId = requestAnimationFrame(tick);
+        }
+      }
+
+      function press() {
+        if (document.hidden) return;
+        const previous = game.state;
+        if (!game.press()) return;
+        if (previous !== game.state) {
+          lastFrame = null;
+          accumulator = 0;
+          updateInterface();
+        }
+        render();
+        scheduleFrame();
+      }
+
+      field.addEventListener('pointerdown', (event) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.preventDefault();
+        field.focus({ preventScroll: true });
+        press();
+      });
+
+      field.addEventListener('keydown', (event) => {
+        if (event.key !== ' ' && event.key !== 'Enter') return;
+        event.preventDefault();
+        if (!event.repeat) press();
+      });
+
+      // Assistive technology can activate the button with a click and no pointer.
+      field.addEventListener('click', (event) => {
+        if (event.detail === 0) press();
+      });
+
+      retry.addEventListener('click', () => reset(game.stageIndex, true));
+      next.addEventListener('click', () => reset(1, true));
+      again.addEventListener('click', () => reset(0, true));
+
+      document.addEventListener('visibilitychange', () => {
+        lastFrame = null;
+        if (document.hidden) {
+          if (frameId !== null) cancelAnimationFrame(frameId);
+          frameId = null;
+        } else {
+          scheduleFrame();
+        }
+      });
+
+      // Reopening a cached history entry is a new visit from the checkout page.
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) reset(0, false);
+      });
+      window.addEventListener('resize', render);
+
+      updateInterface();
+      render();
+    })();
+  </script>
+</body>
+</html>

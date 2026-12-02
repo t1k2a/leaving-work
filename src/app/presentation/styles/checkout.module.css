@@ -87,3 +87,25 @@
   background-color: #c82333;
 }
 
+.quickActions {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.playGame {
+  padding: 0.5rem 1rem;
+  background-color: #217739;
+  color: white;
+  border-radius: 4px;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.playGame:hover {
+  background-color: #1b622f;
+}
