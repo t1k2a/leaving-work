@@ -57,10 +57,11 @@ export default function Home(): JSX.Element {
           onModalOpen={handleTextCheckoutOpen}
           onModalClose={handleTextCheckoutClose}
         />
-        <a href="/game/index.html" className={checkoutStyles.gameButton}>
-          <button className={checkoutStyles.playGame}>
-            ゲームをプレイする
-          </button>
+        <a
+          href="/game/index.html"
+          className={`${checkoutStyles.gameButton} ${checkoutStyles.playGame}`}
+        >
+          ゲームをプレイする
         </a>
         <AutoMessage />
       </div>
